@@ -34,4 +34,10 @@ The generated device ID is stable as long as the configuration is retained. Neve
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-CI tests mocked providers and discovery on Windows and Linux. Real hardware and MQTT integration tests must be performed on the target Windows system. Initial project version 0.1.0; no package is published yet.
+CI tests mocked providers and discovery on Windows and Linux. Real hardware and MQTT integration tests must be performed on the target Windows system. Version 0.2.0; Windows live validation of this upgrade is pending.
+
+## 0.2.0 upgrade
+Keep your existing config.local.json and device_id. Existing sensor keys and discovery topics remain unchanged. The new AC power binary sensor is additive. `Last boot` provides a timestamp while the original numeric uptime remains intact. Add `diagnostics`, `network`, `graphics` to the existing providers list to enable the new providers. Generic graphics inventory works via CIM; dedicated AMD/Intel telemetry is not implemented. Third-party Python packages can register a callable returning Sensor objects through the `windows2mqtt.providers` entry-point group. Only install trusted plugins. Set `skip_gpu_on_battery: true` to omit NVIDIA polling on battery (existing readings expire). Default is false to preserve behavior. 
+
+## Scheduled deployment
+Run `register-task.ps1` in your Windows session after installing and testing. Default is standard user at logon; `-Elevated` requests highest privileges and requires an administrator PowerShell. Uses the current user, not SYSTEM; this is a scheduled task, not a native Windows service. Stop the foreground agent first. Remove via `Unregister-ScheduledTask -TaskName Windows2MQTT -Confirm:$false`. Keep installation and credentials protected. The project is read-only telemetry; no command/control topics.

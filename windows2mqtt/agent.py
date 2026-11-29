@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 from . import __version__
-from .providers import collect, PROVIDERS, powershell
+from .providers import collect, PROVIDERS, powershell, is_admin, load_plugins
 
 LOG = logging.getLogger(__name__)
 
@@ -24,6 +24,7 @@ def discovery(sensor, device, base, interval):
 
 
 def main():
+    load_plugins()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.local.json")
     parser.add_argument("--probe", action="store_true", help="Print local readings without MQTT")
@@ -49,6 +50,10 @@ def main():
         for s in collect(PROVIDERS):
             print(f"{s.name}: {s.value} {s.unit or ''}")
         return
+    from logging.handlers import RotatingFileHandler
+    handler = RotatingFileHandler(path.parent / "windows2mqtt.log", maxBytes=1_000_000, backupCount=2, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logging.getLogger().addHandler(handler)
     config = json.loads(path.read_text(encoding="utf-8-sig"))
     ident = config["device_id"]
     if not re.fullmatch(r"[a-zA-Z0-9_-]{8,64}",ident):
@@ -59,6 +64,15 @@ def main():
     enabled = config.get("providers",list(PROVIDERS))
     if not isinstance(enabled,list) or any(x not in PROVIDERS for x in enabled):
         parser.error("Unknown provider")
+    if not is_admin():
+        LOG.info("Standard user mode: some ACPI/storage readings may be unavailable")
+    # A global named mutex also prevents duplicates across Windows sessions.
+    from .singleton import single_instance
+    with single_instance(ident):
+        run(config, ident, interval, enabled)
+
+
+def run(config, ident, interval, enabled):
     base = "windows2mqtt/"+ident
     device = {"identifiers":["windows2mqtt_"+ident],"name":config.get("name",socket.gethostname()),"manufacturer":"Windows2MQTT","model":"Windows PC","sw_version":__version__}
     try:
@@ -86,6 +100,7 @@ def main():
         LOG.info("MQTT connected")
     def on_disconnect(c,u,flags,reason,properties):
         connected.clear()
+        LOG.info("MQTT disconnected: %s", reason)
     def on_message(c,u,msg):
         if msg.payload == b"online":
             refresh.set()
@@ -112,13 +127,13 @@ def main():
             if refresh.is_set():
                 known.clear()
                 refresh.clear()
-            readings={s.key:s for s in collect(enabled) if s.value is not None}
+            readings={s.key:s for s in collect(enabled, skip_gpu_on_battery=config.get("skip_gpu_on_battery",False)) if s.value is not None}
             if stop.is_set():
                 break
             if connected.is_set():
                 try:
                     for key,s in readings.items():
-                        topic=f"homeassistant/sensor/windows2mqtt_{ident}/{key}/config"
+                        topic=f"homeassistant/{s.component}/windows2mqtt_{ident}/{key}/config"
                         payload=json.dumps(discovery(s,device,base,interval),ensure_ascii=False)
                         if known.get(key)!=payload:
                             publish(topic,payload,True)
