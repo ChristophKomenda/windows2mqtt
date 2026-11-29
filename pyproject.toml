@@ -14,3 +14,7 @@ test = ["pytest>=8,<10"]
 windows2mqtt = "windows2mqtt.agent:main"
 [tool.setuptools.packages.find]
 include = ["windows2mqtt*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["upgrade-backup-*", ".venv", ".git", "build", "dist"]

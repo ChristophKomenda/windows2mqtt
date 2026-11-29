@@ -171,8 +171,12 @@ def diagnostics():
     yield Sensor("boot_time", "Last boot", __import__("datetime").datetime.fromtimestamp(psutil.boot_time(), __import__("datetime").timezone.utc).isoformat(), device_class="timestamp")
 
 
-def network():
+def network(*, include_virtual=False):
+    # Conservative name-based filter; OEM/localized names vary.
+
     for name, stats in psutil.net_if_stats().items():
+        if not include_virtual and ("loopback" in name.casefold() or "*" in name or name.casefold().startswith("vethernet")):
+            continue
         k = "net_" + key_for(name)
         yield Sensor(k+"_link", name+" link", "ON" if stats.isup else "OFF", device_class="connectivity", component="binary_sensor")
         if stats.speed > 0:
@@ -204,14 +208,17 @@ def load_plugins():
                 LOG.warning("Plugin %s unavailable: %s", ep.name, type(exc).__name__)
 
 
-def collect(enabled, *, skip_gpu_on_battery=False):
+def collect(enabled, *, skip_gpu_on_battery=False, include_virtual_network=False):
     for name in enabled:
         try:
             if name == "nvidia" and skip_gpu_on_battery:
                 battery_info = psutil.sensors_battery()
                 if battery_info and battery_info.power_plugged is False:
+                    LOG.info("Provider %s skipped on battery", name)
                     continue
-            yield from PROVIDERS[name]()
+            readings = list(network(include_virtual=True) if name == "network" and include_virtual_network else PROVIDERS[name]())
+            LOG.info("Provider %s: %d readings", name, len(readings))
+            yield from readings
         except Exception as exc:
             if isinstance(exc, subprocess.CalledProcessError) and "0x80041003" in (exc.stderr or ""):
                 LOG.warning("Provider %s requires additional Windows permissions (0x80041003)", name)

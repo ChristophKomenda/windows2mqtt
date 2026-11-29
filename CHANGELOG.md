@@ -7,3 +7,12 @@
 - Scheduled task installation and rotating logs.
 - Existing entity IDs and config preserved.
 - Windows validation pending.
+
+### Final hardening
+- Migrate the exact legacy default provider list without changing custom selections.
+- Handle mutex access-denied and duplicate instances without a traceback.
+- Acquire instance lock before opening rotating logs.
+- Scope pytest collection to current tests and omit backup directories.
+- Filter common virtual network adapters by default with opt-in.
+- Log active providers, permissions and per-provider reading counts.
+- Avoid unsupported binary sensor expiry metadata.
