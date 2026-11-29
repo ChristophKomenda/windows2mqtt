@@ -7,3 +7,11 @@ build/
 config.local.json
 .env
 *.log
+
+*.bak
+*.bak-*
+config.*.json
+!config.example.json
+
+upgrade-backup-*/
+*.log.*

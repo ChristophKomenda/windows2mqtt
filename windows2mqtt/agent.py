@@ -12,7 +12,7 @@ import threading
 import time
 import uuid
 from . import __version__
-from .providers import collect, PROVIDERS, powershell
+from .providers import collect, PROVIDERS, powershell, is_admin, load_plugins
 
 LOG = logging.getLogger(__name__)
 
@@ -20,10 +20,25 @@ LOG = logging.getLogger(__name__)
 def discovery(sensor, device, base, interval):
     return {**sensor.metadata(), "unique_id": device["identifiers"][0]+"_"+sensor.key,
             "state_topic": base+"/state/"+sensor.key, "availability_topic": base+"/availability",
-            "expire_after": max(180, interval*4+120), "device": device}
+            "device": device, **({"expire_after": max(180, interval*4+120)} if sensor.component == "sensor" else {})}
+
+
+LEGACY_PROVIDERS = ["system", "hp", "acpi", "nvidia", "storage", "battery"]
+NEW_PROVIDERS = ["diagnostics", "network", "graphics"]
+
+
+def configured_providers(config):
+    """Migrate the exact legacy default, preserving custom selections."""
+    enabled = config.get("providers", LEGACY_PROVIDERS + NEW_PROVIDERS)
+    if not isinstance(enabled, list) or any(not isinstance(x, str) or x not in PROVIDERS for x in enabled):
+        raise ValueError("Unknown provider")
+    if config.get("provider_config_version", 1) == 1 and enabled == LEGACY_PROVIDERS:
+        return enabled + NEW_PROVIDERS
+    return list(dict.fromkeys(enabled))
 
 
 def main():
+    load_plugins()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", default="config.local.json")
     parser.add_argument("--probe", action="store_true", help="Print local readings without MQTT")
@@ -40,7 +55,7 @@ def main():
                   "port":1883,"username":input("MQTT username (blank if anonymous): ").strip(),
                   "password":getpass.getpass("MQTT password (stored locally in config): "),
                   "name":input("Device name ["+socket.gethostname()+"]: ").strip() or socket.gethostname(),
-                  "device_id":uuid.uuid4().hex,"interval":60,"providers":list(PROVIDERS),"tls":False}
+                  "device_id":uuid.uuid4().hex,"interval":60,"providers":LEGACY_PROVIDERS + NEW_PROVIDERS,"provider_config_version":2,"tls":False}
         with path.open("x",encoding="utf-8") as f:
             json.dump(config,f,indent=2)
         print("Saved",path)
@@ -56,9 +71,29 @@ def main():
     interval = int(config.get("interval",60))
     if interval < 15:
         parser.error("interval must be at least 15 seconds")
-    enabled = config.get("providers",list(PROVIDERS))
-    if not isinstance(enabled,list) or any(x not in PROVIDERS for x in enabled):
-        parser.error("Unknown provider")
+    try:
+        enabled = configured_providers(config)
+    except ValueError as exc:
+        parser.error(str(exc))
+    from .singleton import single_instance, InstanceUnavailable
+    try:
+        with single_instance(ident):
+            from logging.handlers import RotatingFileHandler
+            handler = RotatingFileHandler(path.parent / "windows2mqtt.log", maxBytes=1_000_000, backupCount=2, encoding="utf-8")
+            handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+            logging.getLogger().addHandler(handler)
+            try:
+                LOG.info("Administrator: %s; active providers: %s", is_admin(), ", ".join(enabled))
+                run(config, ident, interval, enabled)
+            finally:
+                logging.getLogger().removeHandler(handler)
+                handler.close()
+    except InstanceUnavailable as exc:
+        LOG.error("%s", exc)
+        raise SystemExit(1) from None
+
+
+def run(config, ident, interval, enabled):
     base = "windows2mqtt/"+ident
     device = {"identifiers":["windows2mqtt_"+ident],"name":config.get("name",socket.gethostname()),"manufacturer":"Windows2MQTT","model":"Windows PC","sw_version":__version__}
     try:
@@ -86,6 +121,7 @@ def main():
         LOG.info("MQTT connected")
     def on_disconnect(c,u,flags,reason,properties):
         connected.clear()
+        LOG.info("MQTT disconnected: %s", reason)
     def on_message(c,u,msg):
         if msg.payload == b"online":
             refresh.set()
@@ -112,13 +148,13 @@ def main():
             if refresh.is_set():
                 known.clear()
                 refresh.clear()
-            readings={s.key:s for s in collect(enabled) if s.value is not None}
+            readings={s.key:s for s in collect(enabled, skip_gpu_on_battery=config.get("skip_gpu_on_battery",False), include_virtual_network=config.get("include_virtual_network",False)) if s.value is not None}
             if stop.is_set():
                 break
             if connected.is_set():
                 try:
                     for key,s in readings.items():
-                        topic=f"homeassistant/sensor/windows2mqtt_{ident}/{key}/config"
+                        topic=f"homeassistant/{s.component}/windows2mqtt_{ident}/{key}/config"
                         payload=json.dumps(discovery(s,device,base,interval),ensure_ascii=False)
                         if known.get(key)!=payload:
                             publish(topic,payload,True)

@@ -7,7 +7,7 @@ if (-not (Test-Path '.venv\Scripts\python.exe')) {
 $py = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 & $py -m pip install -e '.[test]'
 if ($LASTEXITCODE -ne 0) { throw 'pip failed' }
-& $py -m pytest -q
+& $py -m pytest tests -q
 if ($LASTEXITCODE -ne 0) { throw 'tests failed' }
 & $py -m windows2mqtt.agent --probe
 if ($LASTEXITCODE -ne 0) { throw 'probe failed' }

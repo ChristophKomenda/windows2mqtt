@@ -1,1 +1,24 @@
-{"host":"192.168.178.50","port":1883,"username":"","password":"","name":"Windows PC","device_id":"REPLACE_WITH_UNIQUE_ID","interval":60,"providers":["system","hp","acpi","nvidia","storage","battery"],"tls":false}
+{
+  "host": "192.168.178.50",
+  "port": 1883,
+  "username": "",
+  "password": "",
+  "name": "Windows PC",
+  "device_id": "REPLACE_WITH_UNIQUE_ID",
+  "interval": 60,
+  "providers": [
+    "system",
+    "hp",
+    "acpi",
+    "nvidia",
+    "storage",
+    "battery",
+    "diagnostics",
+    "network",
+    "graphics"
+  ],
+  "tls": false,
+  "skip_gpu_on_battery": false,
+  "provider_config_version": 2,
+  "include_virtual_network": false
+}

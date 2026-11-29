@@ -4,6 +4,9 @@ import hashlib
 import json
 import logging
 import math
+import platform
+import ctypes
+from importlib.metadata import entry_points
 import shutil
 import subprocess
 import time
@@ -20,10 +23,19 @@ class Sensor:
     unit: str | None = None
     device_class: str | None = None
 
+    precision: int | None = None
+    component: str = "sensor"
+
     def metadata(self):
         data = {"name": self.name}
         if self.unit:
             data.update(unit_of_measurement=self.unit, state_class="measurement")
+        if self.precision is not None:
+            data["suggested_display_precision"] = self.precision
+        elif self.unit == "rpm" or self.name == "Charge cycles":
+            data["suggested_display_precision"] = 0
+        if self.component == "binary_sensor":
+            data.update(payload_on="ON", payload_off="OFF")
         if self.device_class:
             data["device_class"] = self.device_class
         return data
@@ -76,6 +88,7 @@ def system():
         yield Sensor("battery_level", "Battery level", battery.percent, "%", "battery")
         if battery.power_plugged is not None:
             yield Sensor("battery_ac", "AC power", "connected" if battery.power_plugged else "disconnected")
+            yield Sensor("battery_ac_binary", "AC power connected", "ON" if battery.power_plugged else "OFF", device_class="plug", component="binary_sensor")
 
 
 def hp():
@@ -148,12 +161,66 @@ def battery():
             if v is not None and 0 <= v < 4294967295 and (v>0 or not unit):
                 yield Sensor("battery_"+key_for(r.get("InstanceName"))+"_"+key,label,round(v/1000,3) if unit else v,unit,"energy" if unit else None)
 
-PROVIDERS = {"system":system,"hp":hp,"acpi":acpi,"nvidia":nvidia,"storage":storage,"battery":battery}
+def is_admin():
+    return platform.system() == "Windows" and bool(ctypes.windll.shell32.IsUserAnAdmin())
 
 
-def collect(enabled):
+def diagnostics():
+    yield Sensor("agent_elevated", "Agent elevated", "ON" if is_admin() else "OFF", component="binary_sensor")
+    yield Sensor("os_version", "Windows version", platform.version())
+    yield Sensor("boot_time", "Last boot", __import__("datetime").datetime.fromtimestamp(psutil.boot_time(), __import__("datetime").timezone.utc).isoformat(), device_class="timestamp")
+
+
+def network(*, include_virtual=False):
+    # Conservative name-based filter; OEM/localized names vary.
+
+    for name, stats in psutil.net_if_stats().items():
+        if not include_virtual and ("loopback" in name.casefold() or "*" in name or name.casefold().startswith("vethernet")):
+            continue
+        k = "net_" + key_for(name)
+        yield Sensor(k+"_link", name+" link", "ON" if stats.isup else "OFF", device_class="connectivity", component="binary_sensor")
+        if stats.speed > 0:
+            yield Sensor(k+"_speed", name+" link speed", stats.speed, "Mbit/s", "data_rate")
+
+
+def graphics():
+    # Generic inventory, not a claim of AMD/Intel temperature support.
+    for r in rows("Get-CimInstance Win32_VideoController | Select-Object PNPDeviceID,Name,DriverVersion"):
+        if r.get("PNPDeviceID") and r.get("Name"):
+            k = "gpu_" + key_for(r["PNPDeviceID"])
+            yield Sensor(k+"_name", r["Name"]+" adapter", r["Name"])
+            if r.get("DriverVersion"):
+                yield Sensor(k+"_driver", r["Name"]+" driver", r["DriverVersion"])
+
+
+PROVIDERS = {"system":system,"hp":hp,"acpi":acpi,"nvidia":nvidia,"storage":storage,"battery":battery,"diagnostics":diagnostics,"network":network,"graphics":graphics}
+
+
+def load_plugins():
+    # Explicit opt-in via installed packages and provider name in config.
+    for ep in entry_points(group="windows2mqtt.providers"):
+        if ep.name not in PROVIDERS:
+            try:
+                provider = ep.load()
+                if callable(provider):
+                    PROVIDERS[ep.name] = provider
+            except Exception as exc:
+                LOG.warning("Plugin %s unavailable: %s", ep.name, type(exc).__name__)
+
+
+def collect(enabled, *, skip_gpu_on_battery=False, include_virtual_network=False):
     for name in enabled:
         try:
-            yield from PROVIDERS[name]()
+            if name == "nvidia" and skip_gpu_on_battery:
+                battery_info = psutil.sensors_battery()
+                if battery_info and battery_info.power_plugged is False:
+                    LOG.info("Provider %s skipped on battery", name)
+                    continue
+            readings = list(network(include_virtual=True) if name == "network" and include_virtual_network else PROVIDERS[name]())
+            LOG.info("Provider %s: %d readings", name, len(readings))
+            yield from readings
         except Exception as exc:
-            LOG.warning("Provider %s unavailable: %s", name, type(exc).__name__)
+            if isinstance(exc, subprocess.CalledProcessError) and "0x80041003" in (exc.stderr or ""):
+                LOG.warning("Provider %s requires additional Windows permissions (0x80041003)", name)
+            else:
+                LOG.warning("Provider %s unavailable: %s", name, type(exc).__name__)
