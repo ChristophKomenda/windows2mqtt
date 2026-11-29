@@ -55,7 +55,7 @@ def key_for(value):
 
 def powershell(script):
     command = "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; " + script
-    result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command], capture_output=True, encoding="utf-8", errors="replace", timeout=25, check=True)
+    result = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), capture_output=True, encoding="utf-8", errors="replace", timeout=25, check=True)
     return json.loads(result.stdout)
 
 
@@ -123,7 +123,7 @@ def nvidia():
     if not exe:
         return
     fields = "uuid,name,temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw,power.limit,fan.speed"
-    result = subprocess.run([exe, "--query-gpu="+fields, "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=15, check=True)
+    result = subprocess.run([exe, "--query-gpu="+fields, "--format=csv,noheader,nounits"], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), capture_output=True, text=True, timeout=15, check=True)
     specs = [("temperature","Temperature","°C","temperature"),("usage","Usage","%",None),("memory_used","VRAM used","MiB","data_size"),("memory_total","VRAM total","MiB","data_size"),("power","Power","W","power"),("power_limit","Power limit","W","power"),("fan","Fan speed","%",None)]
     for row in csv.reader(result.stdout.splitlines(), skipinitialspace=True):
         if len(row)!=9 or not row[0].startswith("GPU-"):
