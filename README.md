@@ -41,3 +41,29 @@ Keep your existing config.local.json and device_id. Existing sensor keys and dis
 
 ## Scheduled deployment
 Run `register-task.ps1` in your Windows session after installing and testing. Default is standard user at logon; `-Elevated` requests highest privileges and requires an administrator PowerShell. Uses the current user, not SYSTEM; this is a scheduled task, not a native Windows service. Stop the foreground agent first. Remove via `Unregister-ScheduledTask -TaskName Windows2MQTT -Confirm:$false`. Keep installation and credentials protected. The project is read-only telemetry; no command/control topics.
+
+
+## Version 0.2.1 — Silent Background Operation
+
+This maintenance release prevents visible console windows
+during scheduled hardware telemetry collection.
+
+- PowerShell and NVIDIA subprocesses use CREATE_NO_WINDOW
+  on Windows.
+- Existing pythonw.exe scheduled-task deployment is retained.
+- Portable fallback for non-Windows unit testing.
+- Regression tests cover both subprocess launch paths.
+- No changes to provider configuration, device identity,
+  MQTT topics or sensor identifiers.
+
+### Live validation
+
+Validated locally on an HP ZBook Power G9:
+
+- Elevated scheduled agent restarted successfully.
+- MQTT connection established.
+- All nine providers returned readings.
+- 57 sensor readings published successfully.
+
+Extended observation of console-window behavior and
+fresh-logon validation remain outstanding.
