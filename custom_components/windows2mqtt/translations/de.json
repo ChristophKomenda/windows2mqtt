@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Windows-Agent verbinden",
+        "description": "Gib die device_id aus der lokalen Windows2MQTT-Konfiguration ein.",
+        "data": {
+          "device_id": "Geräte-ID",
+          "name": "Companion-Name"
+        }
+      },
+      "confirm": {
+        "title": "Windows2MQTT erkannt",
+        "description": "Füge den erkannten Windows-Agenten hinzu.",
+        "data": {
+          "name": "Companion-Name"
+        }
+      }
+    },
+    "error": {
+      "invalid_device_id": "Ungültige Geräte-ID."
+    },
+    "abort": {
+      "already_configured": "Gerät ist bereits eingerichtet.",
+      "already_in_progress": "Einrichtung läuft bereits.",
+      "invalid_discovery": "Ungültige Discovery-Nachricht."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "agent_version": {
+        "name": "Agent-Version"
+      },
+      "sensor_count": {
+        "name": "Anzahl veröffentlichter Sensoren"
+      },
+      "last_heartbeat": {
+        "name": "Letzter Heartbeat"
+      }
+    },
+    "binary_sensor": {
+      "heartbeat": {
+        "name": "Agent-Heartbeat"
+      }
+    }
+  }
+}

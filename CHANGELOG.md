@@ -1,3 +1,10 @@
+# Unreleased - 0.3.0
+
+- Add a versioned, non-retained companion heartbeat.
+- Introduce experimental native Home Assistant integration.
+- Preserve existing MQTT discovery topics and device IDs.
+- Add companion protocol regression tests and validation.
+
 # Changelog
 
 ## 0.2.0

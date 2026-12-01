@@ -162,6 +162,26 @@ def run(config, ident, interval, enabled):
                         publish(base+"/state/"+key,str(s.value))
                     publish(base+"/availability","online",True)
                     LOG.info("Published %d sensors",len(readings))
+
+                    # Additive companion protocol. Legacy discovery,
+                    # sensor topics and device identities stay unchanged.
+                    if interval <= 86400:
+                        try:
+                            heartbeat = {
+                                "protocol": 1,
+                                "device_id": ident,
+                                "agent_version": __version__,
+                                "sensor_count": len(readings),
+                                "interval": interval,
+                            }
+                            publish(
+                                base+"/companion/heartbeat",
+                                json.dumps(heartbeat),
+                                False,
+                            )
+                        except (RuntimeError, ValueError):
+                            LOG.warning("Companion heartbeat not published")
+
                 except (RuntimeError,ValueError) as exc:
                     LOG.warning("Publish interrupted: %s",exc)
                     known.clear()

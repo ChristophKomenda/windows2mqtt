@@ -2,6 +2,30 @@
 
 Read-only Windows hardware telemetry for Home Assistant via MQTT Discovery. No additional kernel driver is installed by this project. Windows and vendor drivers already present on the host may provide data.
 
+## Home Assistant Companion Integration
+
+Native Home Assistant diagnostics complement the existing
+Windows hardware sensors without replacing MQTT Discovery.
+
+- Automatic agent discovery
+- Guided configuration
+- Multiple Windows devices
+- Agent version and sensor count
+- Heartbeat freshness and last-seen diagnostics
+- English and German translations
+- Local-only, read-only communication
+
+[![Open Home Assistant](https://my.home-assistant.io/badges/config_integrations.svg)](https://my.home-assistant.io/redirect/config_integrations/)
+
+[Companion installation and configuration](docs/home-assistant-companion.md)
+
+The companion is experimental and requires Windows2MQTT
+agent 0.3.0 or newer. Public catalog inclusion and runtime
+validation are pending.
+
+Existing Windows installation and MQTT Discovery remain
+supported without the companion.
+
 ## Providers
 
 - System: CPU, memory, uptime, volumes, aggregate battery state (psutil)
