@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 
 from homeassistant.components import mqtt
+from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_call_later
@@ -30,19 +31,23 @@ async def async_setup_entry(hass, entry):
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = runtime
 
+    @callback
     def notify():
         async_dispatcher_send(hass, signal)
 
+    @callback
     def expire(_now):
         runtime["timer"] = None
         runtime["fresh"] = False
         notify()
 
+    @callback
     def cancel_timer():
         if runtime["timer"] is not None:
             runtime["timer"]()
             runtime["timer"] = None
 
+    @callback
     def receive_heartbeat(message):
         # A retained heartbeat is not evidence of current liveness.
         if message.retain:
@@ -73,6 +78,7 @@ async def async_setup_entry(hass, entry):
 
         notify()
 
+    @callback
     def receive_availability(message):
         if message.payload == "offline":
             cancel_timer()
