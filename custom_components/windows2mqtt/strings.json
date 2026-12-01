@@ -1,0 +1,47 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Windows agent",
+        "description": "Enter the device_id from the local Windows2MQTT configuration.",
+        "data": {
+          "device_id": "Device ID",
+          "name": "Companion name"
+        }
+      },
+      "confirm": {
+        "title": "Windows2MQTT discovered",
+        "description": "Add the discovered Windows agent.",
+        "data": {
+          "name": "Companion name"
+        }
+      }
+    },
+    "error": {
+      "invalid_device_id": "Invalid device ID."
+    },
+    "abort": {
+      "already_configured": "Device is already configured.",
+      "already_in_progress": "Configuration is already in progress.",
+      "invalid_discovery": "Invalid discovery message."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "agent_version": {
+        "name": "Agent version"
+      },
+      "sensor_count": {
+        "name": "Published sensor count"
+      },
+      "last_heartbeat": {
+        "name": "Last heartbeat"
+      }
+    },
+    "binary_sensor": {
+      "heartbeat": {
+        "name": "Agent heartbeat"
+      }
+    }
+  }
+}
