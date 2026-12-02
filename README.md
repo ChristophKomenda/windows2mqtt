@@ -1,6 +1,18 @@
-# Windows2MQTT
+# Windows2MQTT — Windows PC Hardware Monitoring for Home Assistant
 
 Read-only Windows hardware telemetry for Home Assistant via MQTT Discovery. No additional kernel driver is installed by this project. Windows and vendor drivers already present on the host may provide data.
+
+<!-- ux-guided-entry -->
+## Choose your next step
+
+Monitor a Windows PC or laptop in Home Assistant without installing an additional kernel driver.
+
+- **New installation:** [Install on Windows](#install-on-windows).
+- **Hardware support:** [Providers](#providers).
+- **Existing agent:** [Experimental companion](#home-assistant-companion-integration).
+- **Background monitoring:** [Scheduled deployment](#scheduled-deployment).
+
+**First success:** Confirm fresh Windows entities in Home Assistant. Missing optional readings do not necessarily indicate a failure.
 
 ## Home Assistant Companion Integration
 
