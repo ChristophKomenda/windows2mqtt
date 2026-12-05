@@ -38,6 +38,22 @@ validation are pending.
 Existing Windows installation and MQTT Discovery remain
 supported without the companion.
 
+## Windows Endpoint Intelligence
+
+Experimental diagnostic assessments from existing
+Windows hardware observations.
+
+- Resource and storage assessments
+- Thermal and battery observations
+- Network interface diagnostics
+- Diagnostic evidence and suggested follow-up
+- Explicit unknown and partial observation states
+
+The feature is disabled by default.
+No additional hardware polling or runtime dependencies.
+
+[Endpoint Intelligence documentation](docs/endpoint-intelligence.md)
+
 ## Providers
 
 - System: CPU, memory, uptime, volumes, aggregate battery state (psutil)

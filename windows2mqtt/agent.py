@@ -13,6 +13,7 @@ import time
 import uuid
 from . import __version__
 from .providers import collect, PROVIDERS, powershell, is_admin, load_plugins
+from .intelligence import augment_readings
 
 LOG = logging.getLogger(__name__)
 
@@ -71,6 +72,9 @@ def main():
     interval = int(config.get("interval",60))
     if interval < 15:
         parser.error("interval must be at least 15 seconds")
+    if type(config.get("endpoint_intelligence", False)) is not bool:
+        parser.error("endpoint_intelligence must be a boolean")
+
     try:
         enabled = configured_providers(config)
     except ValueError as exc:
@@ -149,6 +153,10 @@ def run(config, ident, interval, enabled):
                 known.clear()
                 refresh.clear()
             readings={s.key:s for s in collect(enabled, skip_gpu_on_battery=config.get("skip_gpu_on_battery",False), include_virtual_network=config.get("include_virtual_network",False)) if s.value is not None}
+            readings = augment_readings(
+                readings,
+                config.get("endpoint_intelligence", False),
+            )
             if stop.is_set():
                 break
             if connected.is_set():
