@@ -1,8 +1,10 @@
 """Windows2MQTT native companion integration."""
 
 from datetime import datetime, timezone
+from pathlib import Path
 
 from homeassistant.components import mqtt
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -10,6 +12,22 @@ from homeassistant.helpers.event import async_call_later
 
 from .const import DOMAIN, CONF_DEVICE_ID, PLATFORMS
 from .protocol import parse_heartbeat
+from .native_dashboard import async_register
+
+
+async def async_setup(hass, config):
+    """Register the optional dashboard strategy."""
+    await hass.http.async_register_static_paths([
+        StaticPathConfig(
+            "/windows2mqtt/strategy.js",
+            str(Path(__file__).with_name("strategy.js")),
+            False,
+        )
+    ])
+
+    async_register(hass)
+
+    return True
 
 
 async def async_setup_entry(hass, entry):

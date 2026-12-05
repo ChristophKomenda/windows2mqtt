@@ -1,0 +1,22 @@
+name: Native dashboard validation
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  strategy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate JavaScript syntax
+        run: node --check custom_components/windows2mqtt/strategy.js
+
+      - name: Validate native strategy
+        run: node tests/test_strategy.cjs

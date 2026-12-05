@@ -178,3 +178,16 @@ not immediately decrease after deletion.
 Windows ACL and reparse-point hardening, long-duration
 runtime validation and production migration testing
 remain separate validation gates.
+
+## Native product experience
+
+The optional Home Assistant dashboard organizes endpoint
+observations according to See, Understand and Act.
+
+It provides an overview and separate views for loaded
+Windows2MQTT companion devices.
+
+[Native dashboard setup](native-dashboard.md)
+
+Existing dashboards and MQTT entities are not modified
+automatically.
