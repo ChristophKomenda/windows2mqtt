@@ -21,5 +21,6 @@
   "skip_gpu_on_battery": false,
   "provider_config_version": 2,
   "include_virtual_network": false,
-  "endpoint_intelligence": false
+  "endpoint_intelligence": false,
+  "endpoint_history": false
 }

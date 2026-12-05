@@ -15,6 +15,8 @@ from . import __version__
 from .providers import collect, PROVIDERS, powershell, is_admin, load_plugins
 from .intelligence import augment_readings
 from .adaptive import AdaptiveObserver
+from .intelligence import evaluate
+from . import history
 
 LOG = logging.getLogger(__name__)
 
@@ -76,6 +78,14 @@ def main():
     if type(config.get("endpoint_intelligence", False)) is not bool:
         parser.error("endpoint_intelligence must be a boolean")
 
+    if type(config.get("endpoint_history", False)) is not bool:
+        parser.error("endpoint_history must be a boolean")
+
+    if config.get("endpoint_history", False) and not config.get(
+        "endpoint_intelligence", False
+    ):
+        parser.error("endpoint_history requires endpoint_intelligence")
+
     try:
         enabled = configured_providers(config)
     except ValueError as exc:
@@ -89,7 +99,12 @@ def main():
             logging.getLogger().addHandler(handler)
             try:
                 LOG.info("Administrator: %s; active providers: %s", is_admin(), ", ".join(enabled))
-                run(config, ident, interval, enabled)
+                run(
+                    config, ident, interval, enabled,
+                    history_path=path.parent / (
+                        "windows2mqtt-history-" + ident + ".sqlite3"
+                    ),
+                )
             finally:
                 logging.getLogger().removeHandler(handler)
                 handler.close()
@@ -98,7 +113,9 @@ def main():
         raise SystemExit(1) from None
 
 
-def run(config, ident, interval, enabled):
+def run(
+    config, ident, interval, enabled, *, history_path=None
+):
     base = "windows2mqtt/"+ident
     device = {"identifiers":["windows2mqtt_"+ident],"name":config.get("name",socket.gethostname()),"manufacturer":"Windows2MQTT","model":"Windows PC","sw_version":__version__}
     try:
@@ -147,23 +164,68 @@ def run(config, ident, interval, enabled):
     client.loop_start()
     known={}
     adaptive = AdaptiveObserver(interval)
+    history_session = uuid.uuid4().hex
 
     try:
         while not stop.is_set():
             if not connected.wait(1):
                 adaptive.reset()
+                history_session = uuid.uuid4().hex
                 continue
             if refresh.is_set():
                 known.clear()
                 refresh.clear()
+            collection_started = time.monotonic()
             readings={s.key:s for s in collect(enabled, skip_gpu_on_battery=config.get("skip_gpu_on_battery",False), include_virtual_network=config.get("include_virtual_network",False)) if s.value is not None}
+            collection_ms = (
+                time.monotonic() - collection_started
+            ) * 1000
+
             if config.get("endpoint_intelligence", False):
+                raw_health = evaluate(readings)["health"]
+
+                prior_at = adaptive.last_at
+
                 for sensor in adaptive.sensors(
                     readings, time.monotonic()
                 ):
                     if sensor.key not in readings:
                         # Explicit unknown states must
                         # replace obsolete measurements.
+                        if sensor.value is None:
+                            from dataclasses import replace
+                            sensor = replace(
+                                sensor, value="unknown"
+                            )
+                        readings[sensor.key] = sensor
+
+                if prior_at is not None and (
+                    len(adaptive.samples) <= 1
+                ):
+                    history_session = uuid.uuid4().hex
+
+                historical = history.defaults()
+
+                if config.get("endpoint_history", False):
+                    if history_path is not None:
+                        historical = history.record(
+                            history_path,
+                            ident,
+                            history_session,
+                            raw_health,
+                            time.time(),
+                            collection_ms,
+                            max_gap=max(
+                                300, min(interval * 3, 259200)
+                            ),
+                        )
+                    else:
+                        historical = history.defaults(
+                            "unavailable"
+                        )
+
+                for sensor in history.sensors(historical):
+                    if sensor.key not in readings:
                         if sensor.value is None:
                             from dataclasses import replace
                             sensor = replace(
@@ -212,6 +274,7 @@ def run(config, ident, interval, enabled):
                     LOG.warning("Publish interrupted: %s",exc)
                     known.clear()
                     adaptive.reset()
+                    history_session = uuid.uuid4().hex
             deadline=time.monotonic()+interval
             while not stop.is_set() and not refresh.is_set() and time.monotonic()<deadline:
                 stop.wait(1)
