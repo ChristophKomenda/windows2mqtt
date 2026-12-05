@@ -126,7 +126,16 @@ def resolve_entities(device, registry):
             ):
                 candidates.append((key, entity_id))
 
-            elif domain in ("sensor", "binary_sensor"):
+            elif (
+                domain in ("sensor", "binary_sensor")
+                and not key.startswith(
+                    ("intelligence_", "companion_")
+                )
+                and re.fullmatch(
+                    r"[a-zA-Z0-9_-]{1,160}",
+                    key,
+                )
+            ):
                 candidates.append((key, entity_id))
 
     counts = Counter(key for key, _ in candidates)

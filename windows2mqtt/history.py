@@ -7,6 +7,7 @@ addresses, process lists or hardware serial numbers.
 
 import re
 import sqlite3
+import stat
 
 from statistics import median
 
@@ -49,6 +50,54 @@ def defaults(quality="disabled"):
         "collection_baseline": None,
         "collection_assessment": "unknown",
     }
+
+
+def safe_database_path(path):
+    """Reject unexpected file types and Windows reparse points.
+
+    The containing directory must still be trusted and
+    protected by operating-system permissions.
+    """
+    if not path.parent.is_dir():
+        return False
+
+    candidates = [
+        path,
+        path.with_name(path.name + "-journal"),
+        path.with_name(path.name + "-wal"),
+        path.with_name(path.name + "-shm"),
+    ]
+
+    try:
+        for candidate in candidates:
+            try:
+                info = candidate.lstat()
+            except FileNotFoundError:
+                continue
+
+            if not stat.S_ISREG(info.st_mode):
+                return False
+
+            if info.st_nlink != 1:
+                return False
+
+            attributes = getattr(
+                info, "st_file_attributes", 0
+            )
+
+            reparse = getattr(
+                stat,
+                "FILE_ATTRIBUTE_REPARSE_POINT",
+                0x400,
+            )
+
+            if attributes & reparse:
+                return False
+
+        return True
+
+    except OSError:
+        return False
 
 
 def record(
@@ -109,18 +158,8 @@ def record(
     try:
         # The database belongs in the existing protected
         # agent configuration directory.
-        if path.is_symlink():
-            return result
-
-        for suffix in (
-            "-journal", "-wal", "-shm"
-        ):
-            sidecar = path.with_name(
-                path.name + suffix
-            )
-
-            if sidecar.is_symlink():
-                return result
+        if not safe_database_path(path):
+            return defaults("unavailable")
 
         connection = sqlite3.connect(
             path,
@@ -180,6 +219,16 @@ def record(
                         now,
                     ),
                 )
+            ]
+
+            baseline_values = [
+                validated
+                for item in baseline_values
+                if (
+                    validated := numeric(
+                        item, 0, 86400000
+                    )
+                ) is not None
             ]
 
             if len(baseline_values) >= 20:
