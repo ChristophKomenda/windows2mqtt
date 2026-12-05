@@ -1,3 +1,27 @@
+# Windows2MQTT 0.4.0 Beta 1
+
+## Windows Endpoint Intelligence
+
+- Eleven optional foundation diagnostic entities.
+- Eight adaptive observation entities.
+- Seven optional historical diagnostic entities.
+- Bounded local SQLite observation history.
+- Native Home Assistant dashboard strategy.
+- Per-device registry-based dashboard resolution.
+- Read-only administrator-protected WebSocket endpoint.
+- Defensive numeric state handling.
+- MQTT observation continuity improvements.
+- Additional database file-type validation.
+- Existing provider and discovery identities preserved.
+- No additional mandatory runtime dependencies.
+
+Endpoint Intelligence and persistent history are disabled
+by default.
+
+Physical Windows validation, complete Home Assistant
+runtime validation and further software supply-chain
+hardening remain pending.
+
 # Unreleased - 0.3.0
 
 - Add a versioned, non-retained companion heartbeat.

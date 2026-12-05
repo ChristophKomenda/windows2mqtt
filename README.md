@@ -1,6 +1,62 @@
-# Windows2MQTT — Windows PC Hardware Monitoring for Home Assistant
+# Windows2MQTT — Windows Endpoint Intelligence for Home Assistant
 
-Read-only Windows hardware telemetry for Home Assistant via MQTT Discovery. No additional kernel driver is installed by this project. Windows and vendor drivers already present on the host may provide data.
+**Stay aware. Stay prepared. Stay ahead.**
+
+Understand your Windows PC, recognize unusual observations
+and make informed decisions through Home Assistant.
+
+Local-first, read-only Windows hardware monitoring,
+adaptive diagnostics and optional historical intelligence.
+
+[![Release](https://img.shields.io/github/v/release/ChristophKomenda/windows2mqtt?include_prereleases&label=release)](https://github.com/ChristophKomenda/windows2mqtt/releases)
+[![CI](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/ci.yml)
+[![Native dashboard](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/dashboard.yml/badge.svg)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/dashboard.yml)
+
+No additional kernel driver is installed by this project.
+Existing Windows and vendor drivers may provide data.
+
+## One product. Two complementary components.
+
+| Component | Purpose |
+| --- | --- |
+| Windows telemetry agent | Collect hardware observations and publish MQTT entities |
+| Native Home Assistant companion | Add heartbeat diagnostics and an optional native dashboard |
+
+The Windows agent runs on the monitored Windows host.
+The companion is installed separately in Home Assistant.
+
+## See. Understand. Act.
+
+| User need | Product response |
+| --- | --- |
+| Understand current system health | Hardware observations and diagnostic assessments |
+| Recognize sustained resource pressure | Adaptive observation windows |
+| Understand unusual temperatures | Same-sensor baseline comparisons |
+| Review storage and battery behavior | Capacity assessments and historical observations |
+| Understand monitoring reliability | Heartbeat freshness and collection-duration baselines |
+| Choose a meaningful next step | Diagnostic evidence and advisory recommendations |
+
+## Latest beta — v0.4.0-beta.1
+
+- 9 modular hardware and system providers.
+- 26 additional optional Intelligence entities.
+- 4 native companion diagnostic entities.
+- Optional bounded SQLite observation history.
+- Native Home Assistant dashboard strategy.
+- Existing MQTT discovery identities preserved.
+- No additional mandatory runtime dependencies.
+- No remote operating-system control.
+
+This beta extends the previously physically validated
+Windows2MQTT agent. The new Intelligence features require
+additional physical Windows and Home Assistant runtime
+validation.
+
+[Explore Endpoint Intelligence](docs/endpoint-intelligence.md) ·
+[Native dashboard setup](docs/native-dashboard.md) ·
+[Validation boundaries](docs/release-validation.md)
+
+[Download beta release](https://github.com/ChristophKomenda/windows2mqtt/releases/tag/v0.4.0-beta.1)
 
 <!-- ux-guided-entry -->
 ## Choose your next step
@@ -10,6 +66,8 @@ Monitor a Windows PC or laptop in Home Assistant without installing an additiona
 - **New installation:** [Install on Windows](#install-on-windows).
 - **Hardware support:** [Providers](#providers).
 - **Existing agent:** [Experimental companion](#home-assistant-companion-integration).
+- **Understand endpoint health:** [Endpoint Intelligence](#windows-endpoint-intelligence).
+- **Explore diagnostics visually:** [Native dashboard](docs/native-dashboard.md).
 - **Background monitoring:** [Scheduled deployment](#scheduled-deployment).
 
 **First success:** Confirm fresh Windows entities in Home Assistant. Missing optional readings do not necessarily indicate a failure.
@@ -31,9 +89,12 @@ Windows hardware sensors without replacing MQTT Discovery.
 
 [Companion installation and configuration](docs/home-assistant-companion.md)
 
-The companion is experimental and requires Windows2MQTT
-agent 0.3.0 or newer. Public catalog inclusion and runtime
-validation are pending.
+The companion is experimental. Existing heartbeat diagnostics
+were physically validated with agent 0.3.0. The new Intelligence
+dashboard requires the 0.4.0 beta agent for its additional metrics.
+
+Public HACS catalog inclusion and new dashboard runtime
+validation remain pending.
 
 Existing Windows installation and MQTT Discovery remain
 supported without the companion.
@@ -105,7 +166,7 @@ The generated device ID is stable as long as the configuration is retained. Neve
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-CI tests mocked providers and discovery on Windows and Linux. Real hardware and MQTT integration tests must be performed on the target Windows system. Version 0.2.0; Windows hardware probe and MQTT publication of 61 readings were validated on an HP ZBook Power G9 before final hardening. Final hardening and scheduled-task validation are pending.
+CI tests mocked providers and discovery on Windows and Linux. Real hardware and MQTT integration tests must be performed on the target Windows system. Historical version 0.2.0 validation: Windows hardware probe and MQTT publication of 61 readings were validated on an HP ZBook Power G9 before final hardening. Final hardening and scheduled-task validation are pending.
 
 ## 0.2.0 upgrade
 Keep your existing config.local.json and device_id. Existing sensor keys and discovery topics remain unchanged. The new AC power binary sensor is additive. `Last boot` provides a timestamp while the original numeric uptime remains intact. The exact legacy six-provider default is migrated at runtime to include `diagnostics`, `network`, `graphics`; custom selections are preserved. Set `provider_config_version: 2` to explicitly retain any selection, including the legacy six. No credentials or IDs are rewritten by the agent. Virtual/loopback interfaces matching common names are omitted by default; set `include_virtual_network: true` to include them. Previously discovered filtered sensors may require manual removal. Binary sensors use shared availability rather than unsupported expiry metadata. Generic graphics inventory works via CIM; dedicated AMD/Intel telemetry is not implemented. Third-party Python packages can register a callable returning Sensor objects through the `windows2mqtt.providers` entry-point group. Only install trusted plugins. Set `skip_gpu_on_battery: true` to omit NVIDIA polling on battery (existing readings expire). Default is false to preserve behavior.
@@ -114,7 +175,7 @@ Keep your existing config.local.json and device_id. Existing sensor keys and dis
 Run `register-task.ps1` in your Windows session after installing and testing. Default is standard user at logon; `-Elevated` requests highest privileges and requires an administrator PowerShell. Uses the current user, not SYSTEM; this is a scheduled task, not a native Windows service. Stop the foreground agent first. Remove via `Unregister-ScheduledTask -TaskName Windows2MQTT -Confirm:$false`. Keep installation and credentials protected. The project is read-only telemetry; no command/control topics.
 
 
-## Version 0.2.1 — Silent Background Operation
+## Historical validation — Version 0.2.1 — Silent Background Operation
 
 This maintenance release prevents visible console windows
 during scheduled hardware telemetry collection.
@@ -138,6 +199,50 @@ Validated locally on an HP ZBook Power G9:
 
 Extended observation of console-window behavior and
 fresh-logon validation remain outstanding.
+
+## Upgrade to Endpoint Intelligence
+
+Keep your existing `config.local.json`, device ID,
+provider selection and scheduled-task configuration.
+
+The new Intelligence features are opt-in.
+
+Add these options to your existing configuration:
+
+```json
+{
+  "endpoint_intelligence": true,
+  "endpoint_history": false
+}
+```
+
+Enable persistent history separately by setting
+`endpoint_history` to `true`.
+
+Do not replace your existing configuration with this
+example. Back up your configuration and test the beta
+before using it in a production installation.
+
+Existing telemetry remains supported without enabling
+the Intelligence features.
+
+## Community ecosystem
+
+Windows2MQTT is part of an independent local-first
+monitoring ecosystem.
+
+- [Home Assistant Community Apps](https://github.com/ChristophKomenda/home-assistant-apps)
+- [Infrastructure NOC](https://github.com/ChristophKomenda/infrastructure-noc)
+- [Infrastructure HA Monitor](https://github.com/ChristophKomenda/infrastructure-ha-monitor)
+- [Powerline2MQTT](https://github.com/ChristophKomenda/powerline2mqtt)
+- [Pironman 5 Integration](https://github.com/ChristophKomenda/pironman5-homeassistant-container)
+
+Windows2MQTT remains an external Windows agent with an
+optional native Home Assistant integration. It is not
+distributed as a Supervisor app.
+
+Direct compatibility with other monitoring products
+must be evaluated independently.
 
 <!-- github-sponsors:begin -->
 
