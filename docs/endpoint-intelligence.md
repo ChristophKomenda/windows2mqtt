@@ -64,3 +64,41 @@ cleanup using the existing documented MQTT cleanup process.
 
 Native Windows runtime validation remains pending for this
 development revision.
+
+## Adaptive Intelligence
+
+Eight additional entities describe observed behavior
+over time instead of relying exclusively on individual
+measurements.
+
+- Sustained resource utilization across consecutive samples.
+- CPU median baseline from at least ten prior observations.
+- Memory utilization trends.
+- Same-sensor thermal deviations.
+- Same-volume storage utilization trends.
+- Continuous observation duration.
+- Baseline quality.
+- Advisory adaptive assessment.
+
+The observer retains up to 120 samples in memory.
+Baseline comparisons consider observations from the last
+hour. Baselines require at least ten minutes of observation.
+
+Observation continuity is reset after significant sampling
+gaps, uptime regression, clock discontinuities, detected
+power-source transitions and interrupted MQTT publication.
+
+Missing readings are not interpreted as zero.
+CPU baselines exclude the current sample.
+
+Thermal deviations describe observations, not vendor
+hardware safety limits. Storage growth does not establish
+a disk failure or memory leak.
+
+The observer does not perform autonomous remediation.
+
+The existing endpoint_intelligence option enables both
+foundation and adaptive diagnostics.
+
+No persistent history is enabled in this phase.
+Native Windows runtime validation remains pending.

@@ -14,6 +14,7 @@ import uuid
 from . import __version__
 from .providers import collect, PROVIDERS, powershell, is_admin, load_plugins
 from .intelligence import augment_readings
+from .adaptive import AdaptiveObserver
 
 LOG = logging.getLogger(__name__)
 
@@ -145,14 +146,31 @@ def run(config, ident, interval, enabled):
     client.connect_async(config["host"],int(config.get("port",1883)),keepalive=30)
     client.loop_start()
     known={}
+    adaptive = AdaptiveObserver(interval)
+
     try:
         while not stop.is_set():
             if not connected.wait(1):
+                adaptive.reset()
                 continue
             if refresh.is_set():
                 known.clear()
                 refresh.clear()
             readings={s.key:s for s in collect(enabled, skip_gpu_on_battery=config.get("skip_gpu_on_battery",False), include_virtual_network=config.get("include_virtual_network",False)) if s.value is not None}
+            if config.get("endpoint_intelligence", False):
+                for sensor in adaptive.sensors(
+                    readings, time.monotonic()
+                ):
+                    if sensor.key not in readings:
+                        # Explicit unknown states must
+                        # replace obsolete measurements.
+                        if sensor.value is None:
+                            from dataclasses import replace
+                            sensor = replace(
+                                sensor, value="unknown"
+                            )
+                        readings[sensor.key] = sensor
+
             readings = augment_readings(
                 readings,
                 config.get("endpoint_intelligence", False),
@@ -193,6 +211,7 @@ def run(config, ident, interval, enabled):
                 except (RuntimeError,ValueError) as exc:
                     LOG.warning("Publish interrupted: %s",exc)
                     known.clear()
+                    adaptive.reset()
             deadline=time.monotonic()+interval
             while not stop.is_set() and not refresh.is_set() and time.monotonic()<deadline:
                 stop.wait(1)
