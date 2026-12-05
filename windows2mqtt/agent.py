@@ -1,5 +1,6 @@
 """MQTT discovery, availability and local configuration."""
 import argparse
+import math
 import getpass
 import json
 import logging
@@ -29,6 +30,26 @@ def discovery(sensor, device, base, interval):
 
 LEGACY_PROVIDERS = ["system", "hp", "acpi", "nvidia", "storage", "battery"]
 NEW_PROVIDERS = ["diagnostics", "network", "graphics"]
+
+
+def state_payload(sensor):
+    """Serialize known observations and explicit unknowns."""
+    value = sensor.value
+
+    if value is None:
+        return "None"
+
+    if sensor.unit is not None:
+        if type(value) not in (int, float):
+            return "None"
+
+        try:
+            if not math.isfinite(value):
+                return "None"
+        except OverflowError:
+            return "None"
+
+    return str(value)
 
 
 def configured_providers(config):
@@ -73,8 +94,10 @@ def main():
     if not re.fullmatch(r"[a-zA-Z0-9_-]{8,64}",ident):
         parser.error("Invalid device_id")
     interval = int(config.get("interval",60))
-    if interval < 15:
-        parser.error("interval must be at least 15 seconds")
+    if not 15 <= interval <= 86400:
+        parser.error(
+            "interval must be between 15 and 86400 seconds"
+        )
     if type(config.get("endpoint_intelligence", False)) is not bool:
         parser.error("endpoint_intelligence must be a boolean")
 
@@ -126,6 +149,8 @@ def run(
     import paho.mqtt.client as mqtt
     stop = threading.Event()
     connected = threading.Event()
+    connection_epoch = threading.Event()
+    connection_epoch.set()
     refresh = threading.Event()
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2,client_id="w2m-"+ident,protocol=mqtt.MQTTv311)
     if config.get("username"):
@@ -137,12 +162,14 @@ def run(
         if reason.is_failure:
             LOG.error("MQTT connection refused: %s",reason)
             return
+        connection_epoch.set()
         connected.set()
         refresh.set()
         c.subscribe("homeassistant/status",qos=1)
         LOG.info("MQTT connected")
     def on_disconnect(c,u,flags,reason,properties):
         connected.clear()
+        connection_epoch.set()
         LOG.info("MQTT disconnected: %s", reason)
     def on_message(c,u,msg):
         if msg.payload == b"online":
@@ -172,6 +199,12 @@ def run(
                 adaptive.reset()
                 history_session = uuid.uuid4().hex
                 continue
+            if connection_epoch.is_set():
+                adaptive.reset()
+                history_session = uuid.uuid4().hex
+                known.clear()
+                connection_epoch.clear()
+
             if refresh.is_set():
                 known.clear()
                 refresh.clear()
@@ -180,6 +213,14 @@ def run(
             collection_ms = (
                 time.monotonic() - collection_started
             ) * 1000
+
+            if (
+                connection_epoch.is_set()
+                or not connected.is_set()
+            ):
+                adaptive.reset()
+                history_session = uuid.uuid4().hex
+                continue
 
             if config.get("endpoint_intelligence", False):
                 raw_health = evaluate(readings)["health"]
@@ -247,7 +288,7 @@ def run(
                         if known.get(key)!=payload:
                             publish(topic,payload,True)
                             known[key]=payload
-                        publish(base+"/state/"+key,str(s.value))
+                        publish(base+"/state/"+key,state_payload(s))
                     publish(base+"/availability","online",True)
                     LOG.info("Published %d sensors",len(readings))
 
