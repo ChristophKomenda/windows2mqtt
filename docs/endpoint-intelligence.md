@@ -102,3 +102,79 @@ foundation and adaptive diagnostics.
 
 No persistent history is enabled in this phase.
 Native Windows runtime validation remains pending.
+
+## Historical Intelligence
+
+Optional local SQLite history provides seven additional
+diagnostic entities.
+
+Enable both options in the existing agent configuration:
+
+```json id="4ta8ra"
+{
+  "endpoint_intelligence": true,
+  "endpoint_history": true
+}
+```
+
+Merge these options into your existing configuration.
+Do not replace your existing configuration or device ID.
+
+History is disabled by default.
+
+### Historical metrics
+
+- Observation quality and sample count.
+- Share of assessed observations requiring attention.
+- Observed health recoveries.
+- Hardware collection duration.
+- Median baseline from up to 120 prior observations.
+- Advisory collection-duration assessment.
+
+### Persistence boundaries
+
+- Seven-day observation retention.
+- Maximum 50,000 rows per database.
+- Aggregation over the previous 24 hours.
+- Separate agent identity and observation session.
+- At least 20 prior observations for a collection baseline.
+- Current observations excluded from the baseline.
+- Database errors do not stop normal telemetry.
+
+Historical health describes the foundation assessment.
+It does not include every adaptive diagnostic condition.
+
+Recoveries are inferred from consecutive observations
+within the same session and configured observation gap.
+They do not prove that a hardware problem was resolved.
+
+Collection duration describes the complete hardware
+provider collection cycle, not individual provider latency.
+
+The attention share is sample-based and excludes unknown
+observations. It does not represent system downtime.
+
+### Local data and privacy
+
+The database is stored beside the existing local agent
+configuration, using the existing agent identity.
+
+It stores timestamps, derived health classifications,
+collection durations and recovery indicators.
+
+No credentials, raw provider payloads, process lists,
+network addresses or hardware serial numbers are stored.
+
+Keep the installation and database directory protected
+by appropriate Windows file permissions.
+
+Disabling history does not delete existing observations.
+Stop the agent before manually deleting its database
+and associated SQLite sidecar files.
+
+Row retention is bounded; physical SQLite file size may
+not immediately decrease after deletion.
+
+Windows ACL and reparse-point hardening, long-duration
+runtime validation and production migration testing
+remain separate validation gates.

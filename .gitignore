@@ -15,3 +15,10 @@ config.*.json
 
 upgrade-backup-*/
 *.log.*
+
+
+# Local endpoint observation history
+windows2mqtt-history-*.sqlite3
+windows2mqtt-history-*.sqlite3-journal
+windows2mqtt-history-*.sqlite3-wal
+windows2mqtt-history-*.sqlite3-shm
