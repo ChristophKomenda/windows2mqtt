@@ -54,6 +54,25 @@ No additional hardware polling or runtime dependencies.
 
 [Endpoint Intelligence documentation](docs/endpoint-intelligence.md)
 
+## Native Endpoint Dashboard
+
+**See. Understand. Act.**
+
+An optional Home Assistant dashboard strategy presents
+endpoint health, adaptive observations, historical
+diagnostics and suggested next steps.
+
+- Overview and separate Windows device views.
+- Existing entity and device registry identities.
+- Native Home Assistant cards and Recorder graphs.
+- Read-only, administrator-protected configuration endpoint.
+- No automatic modification of existing dashboards.
+
+[Native dashboard setup](docs/native-dashboard.md)
+
+Experimental: native runtime and browser validation
+remain pending.
+
 ## Providers
 
 - System: CPU, memory, uptime, volumes, aggregate battery state (psutil)
