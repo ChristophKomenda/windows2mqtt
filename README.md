@@ -1,5 +1,7 @@
 # Windows2MQTT — Windows Endpoint Intelligence for Home Assistant
 
+
+
 **Stay aware. Stay prepared. Stay ahead.**
 
 Understand your Windows PC, recognize unusual observations
