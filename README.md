@@ -1,5 +1,8 @@
 # Windows2MQTT — Windows Endpoint Intelligence for Home Assistant
 
+> **Stable release preparation:** v0.4.0 is being prepared for HACS distribution. See GitHub Releases for currently available versions.
+
+
 **Stay aware. Stay prepared. Stay ahead.**
 
 Understand your Windows PC, recognize unusual observations
