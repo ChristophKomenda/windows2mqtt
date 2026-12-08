@@ -1,6 +1,9 @@
 # Windows2MQTT — Windows Endpoint Intelligence for Home Assistant
 
 
+**Stable Home Assistant integration:** [Latest published release](https://github.com/ChristophKomenda/windows2mqtt/releases/latest). Development milestone notes below describe their respective historical versions.
+
+
 
 **Stay aware. Stay prepared. Stay ahead.**
 
@@ -38,7 +41,7 @@ The companion is installed separately in Home Assistant.
 | Understand monitoring reliability | Heartbeat freshness and collection-duration baselines |
 | Choose a meaningful next step | Diagnostic evidence and advisory recommendations |
 
-## Latest beta — v0.4.0-beta.1
+## Previous beta milestone — v0.4.0-beta.1
 
 - 9 modular hardware and system providers.
 - 26 additional optional Intelligence entities.
@@ -58,7 +61,7 @@ validation.
 [Native dashboard setup](docs/native-dashboard.md) ·
 [Validation boundaries](docs/release-validation.md)
 
-[Download beta release](https://github.com/ChristophKomenda/windows2mqtt/releases/tag/v0.4.0-beta.1)
+[View historical beta release](https://github.com/ChristophKomenda/windows2mqtt/releases/tag/v0.4.0-beta.1)
 
 <!-- ux-guided-entry -->
 ## Choose your next step

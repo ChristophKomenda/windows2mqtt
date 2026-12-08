@@ -2,8 +2,9 @@
 
 - Repository: ChristophKomenda/windows2mqtt
 - Integration domain: windows2mqtt
-- Current companion version: 0.4.0
-- Proposed stable product release: v0.4.0
+- Current companion version: 0.4.1
+- Previous stable release: v0.4.0
+- Maintenance release candidate: v0.4.1
 
 ## Release checklist
 
