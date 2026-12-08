@@ -67,7 +67,7 @@ Monitor a Windows PC or laptop in Home Assistant without installing an additiona
 
 - **New installation:** [Install on Windows](#install-on-windows).
 - **Hardware support:** [Providers](#providers).
-- **Existing agent:** [Experimental companion](#home-assistant-companion-integration).
+- **Existing agent:** [Home Assistant companion](#home-assistant-companion-integration).
 - **Understand endpoint health:** [Endpoint Intelligence](#windows-endpoint-intelligence).
 - **Explore diagnostics visually:** [Native dashboard](docs/native-dashboard.md).
 - **Background monitoring:** [Scheduled deployment](#scheduled-deployment).
@@ -91,12 +91,14 @@ Windows hardware sensors without replacing MQTT Discovery.
 
 [Companion installation and configuration](docs/home-assistant-companion.md)
 
-The companion is experimental. Existing heartbeat diagnostics
-were physically validated with agent 0.3.0. The new Intelligence
+Existing companion heartbeat diagnostics were physically
+validated with agent 0.3.0. The new Intelligence
 dashboard requires the 0.4.0 beta agent for its additional metrics.
 
-Public HACS catalog inclusion and new dashboard runtime
-validation remain pending.
+Public HACS default catalog inclusion is pending.
+Companion runtime was validated with synthetic MQTT fixtures
+in an isolated Home Assistant environment. Additional physical
+dashboard validation remains required.
 
 Existing Windows installation and MQTT Discovery remain
 supported without the companion.
