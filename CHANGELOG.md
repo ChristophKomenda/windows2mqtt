@@ -1,3 +1,13 @@
+# Windows2MQTT 0.4.2
+
+## HACS documentation maintenance
+
+- Document successful inclusion in the HACS default catalog.
+- Prioritize installation through HACS search.
+- Remove outdated pending catalog inclusion notices.
+- Preserve custom repository installation as a fallback.
+- No runtime functionality or dependency changes.
+
 # Windows2MQTT 0.4.0 Beta 1
 
 ## Windows Endpoint Intelligence
