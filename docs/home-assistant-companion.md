@@ -12,14 +12,20 @@ Native Home Assistant diagnostics for the existing Windows agent.
 
 ## Installation
 
-The companion is currently an experimental custom integration.
+The Windows2MQTT companion is available in the
+HACS default catalog.
 
-1. Add this GitHub repository as a custom integration repository
-   in HACS or the supported Home Assistant Marketplace.
-2. Install Windows2MQTT and restart Home Assistant.
-3. Start or upgrade the external Windows2MQTT agent.
-4. Open Settings > Devices & services.
-5. Confirm the discovered Windows2MQTT integration.
+1. Open HACS in Home Assistant.
+2. Search for **Windows2MQTT**.
+3. Download the integration and restart Home Assistant.
+4. Start or upgrade the external Windows2MQTT agent.
+5. Open **Settings > Devices & services**.
+6. Confirm the discovered Windows2MQTT integration.
+
+If the integration is not yet visible, refresh HACS
+and check again after catalog synchronization.
+Adding this GitHub repository manually as a custom
+integration remains an optional fallback.
 
 Alternatively, add Windows2MQTT manually and enter the
 device_id from config.local.json.

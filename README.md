@@ -98,7 +98,10 @@ Existing companion heartbeat diagnostics were physically
 validated with agent 0.3.0. The new Intelligence
 dashboard requires the 0.4.0 beta agent for its additional metrics.
 
-Public HACS default catalog inclusion is pending.
+**Available in the HACS default catalog.**
+
+Search for **Windows2MQTT** in HACS to install the
+native Home Assistant companion integration.
 Companion runtime was validated with synthetic MQTT fixtures
 in an isolated Home Assistant environment. Additional physical
 dashboard validation remains required.
