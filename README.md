@@ -13,6 +13,12 @@ and make informed decisions through Home Assistant.
 Local-first, read-only Windows hardware monitoring,
 adaptive diagnostics and optional historical intelligence.
 
+[![Open in HACS / Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=ChristophKomenda&repository=windows2mqtt&category=integration)
+
+**Windows2MQTT** is included in the [HACS default catalog](https://github.com/hacs/default/pull/15900). HACS installs the optional Home Assistant companion; the Windows agent and MQTT must be configured separately.
+
+[Install the Windows agent](#install-on-windows) · [Set up the companion](docs/home-assistant-companion.md)
+
 [![Release](https://img.shields.io/github/v/release/ChristophKomenda/windows2mqtt?include_prereleases&label=release)](https://github.com/ChristophKomenda/windows2mqtt/releases)
 [![CI](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/ci.yml)
 [![Native dashboard](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/dashboard.yml/badge.svg)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/dashboard.yml)
