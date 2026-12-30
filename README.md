@@ -22,6 +22,7 @@ adaptive diagnostics and optional historical intelligence.
 [![Release](https://img.shields.io/github/v/release/ChristophKomenda/windows2mqtt?include_prereleases&label=release)](https://github.com/ChristophKomenda/windows2mqtt/releases)
 [![CI](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/ci.yml/badge.svg)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/ci.yml)
 [![Native dashboard](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/dashboard.yml/badge.svg)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/dashboard.yml)
+[![HACS & Hassfest](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/home-assistant.yml/badge.svg?branch=main)](https://github.com/ChristophKomenda/windows2mqtt/actions/workflows/home-assistant.yml)
 
 No additional kernel driver is installed by this project.
 Existing Windows and vendor drivers may provide data.
